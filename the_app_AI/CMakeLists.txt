@@ -19,6 +19,7 @@ add_library(the_app_AI_core STATIC
     src/session.cpp
     src/ocr.cpp
     src/input.cpp
+    src/mouse.cpp
     src/log.cpp
     src/image.cpp
     src/credentials.cpp

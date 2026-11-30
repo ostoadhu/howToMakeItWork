@@ -4,12 +4,13 @@
 
 namespace app {
 
-std::expected<void, std::string> clickInWindow(const std::string& windowId, int x, int y)
+std::expected<void, std::string> clickAt(Mouse& mouse, int x, int y)
 {
-    (void)run({"xdotool", "windowactivate", "--sync", windowId});
+    if (auto r = mouse.moveTo(x, y); !r) {
+        return std::unexpected(r.error());
+    }
 
-    auto res = run({"xdotool", "mousemove", "--window", windowId, std::to_string(x),
-                    std::to_string(y), "click", "1"});
+    auto res = run({"xdotool", "click", "1"});
     if (!res) {
         return std::unexpected(res.error());
     }

@@ -127,8 +127,8 @@ diagram is out of date.
 ```
 CMakeLists.txt  credentials.env.example  region_config.txt
 docs/      use_cases.md  state_machine.yaml  login_popup.png
-include/   process.hpp  browser.hpp  screenshot.hpp  session.hpp  ocr.hpp  input.hpp  log.hpp  image.hpp  credentials.hpp  region_config.hpp
-src/       main.cpp  process.cpp  browser.cpp  screenshot.cpp  session.cpp  ocr.cpp  input.cpp  log.cpp  image.cpp  credentials.cpp  region_config.cpp
+include/   process.hpp  browser.hpp  screenshot.hpp  session.hpp  ocr.hpp  input.hpp  mouse.hpp  log.hpp  image.hpp  credentials.hpp  region_config.hpp
+src/       main.cpp  process.cpp  browser.cpp  screenshot.cpp  session.cpp  ocr.cpp  input.cpp  mouse.cpp  log.cpp  image.cpp  credentials.cpp  region_config.cpp
 tests/     CMakeLists.txt  test_*.cpp
 tools/     gen_state_diagram.py
 ```
@@ -136,7 +136,9 @@ tools/     gen_state_diagram.py
 `process` runs external tools without a shell (no URL injection);
 `browser` handles chromium/xdotool; `screenshot` handles import/gimp;
 `session` detects X11 vs Wayland; `ocr` runs tesseract and locates text
-on the screenshot; `input` clicks and types inside the window with xdotool;
+on the screenshot; `mouse` is the low-level pointer of the window
+(`Mouse::getPosition()`, `Mouse::moveTo(x, y)`, xdotool); `input` clicks
+(via `Mouse`) and types inside the window with xdotool;
 `image` finds input fields and password dots in the screenshot pixels;
 `credentials` reads `credentials.env`; `region_config` reads `region_config.txt`;
 `log` writes the timestamped

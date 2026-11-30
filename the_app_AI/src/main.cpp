@@ -3,6 +3,7 @@
 #include "image.hpp"
 #include "input.hpp"
 #include "log.hpp"
+ch #include "mouse.hpp"
 #include "ocr.hpp"
 #include "region_config.hpp"
 #include "screenshot.hpp"
@@ -66,7 +67,8 @@ std::string describe(const app::Box& box)
 // Reads the screenshot with OCR; if the cookie banner is visible, clicks its
 // "reject all" button and re-captures the window. OCR problems are only
 // warnings: the screenshot is still usable, just with the banner on it.
-void dismissCookieBanner(const std::string& windowId, const std::filesystem::path& screenshot)
+void dismissCookieBanner(const std::string& windowId, app::Mouse& mouse,
+                         const std::filesystem::path& screenshot)
 {
     auto words = app::recognize(screenshot);
     if (!words) {
@@ -81,7 +83,7 @@ void dismissCookieBanner(const std::string& windowId, const std::filesystem::pat
     app::log::info(kRejectCookies, std::string("cookie banner found, clicking \"") + kCookieRejectLabel
                                        + "\": " + describe(*button));
 
-    if (auto r = app::clickInWindow(windowId, button->centerX(), button->centerY()); !r) {
+    if (auto r = app::clickAt(mouse, button->centerX(), button->centerY()); !r) {
         app::log::warning(kRejectCookies, "click failed: " + r.error());
         return;
     }
@@ -102,7 +104,7 @@ void dismissCookieBanner(const std::string& windowId, const std::filesystem::pat
 }
 
 // UseCase_5: finds the login button in the upper right corner and clicks it.
-std::expected<void, std::string> clickLoginButton(const std::string& windowId,
+std::expected<void, std::string> clickLoginButton(const std::string& windowId, app::Mouse& mouse,
                                                   const std::filesystem::path& screenshot)
 {
     if (auto r = app::captureWindow(windowId, screenshot); !r) {
@@ -129,8 +131,8 @@ std::expected<void, std::string> clickLoginButton(const std::string& windowId,
     }
     app::log::info(kLogin, std::string("login button \"") + kLoginLabel + "\" found: " + describe(*button));
 
-    if (auto r = app::clickInWindow(windowId, button->centerX(), button->centerY()); !r) {
-        return std::unexpected("click on login button failed: " + r.error());
+    if (auto r = app::clickAt(mouse, button->centerX(), button->centerY()); !r) {
+        return std::unexpected("click on loginbutton failed: " + r.error());
     }
     app::log::info(kLogin, "login button clicked");
     std::this_thread::sleep_for(kAfterClickDelay);
@@ -206,7 +208,7 @@ bool loginPopupVisible(const std::vector<app::OcrWord>& words)
 }
 
 // UseCase_7: fills in and validates the e-mail address and the password of the login popup.
-std::expected<void, std::string> enterCredentials(const std::string& windowId,
+std::expected<void, std::string> enterCredentials(const std::string& windowId, app::Mouse& mouse,
                                                   const std::filesystem::path& screenshot,
                                                   const app::Credentials& credentials)
 {
@@ -235,7 +237,7 @@ std::expected<void, std::string> enterCredentials(const std::string& windowId,
                                           + "\": " + describe(*passwordField));
 
     // E-mail address: click, type, validate with OCR.
-    if (auto r = app::clickInWindow(windowId, clickX(*emailField), emailField->centerY()); !r) {
+    if (auto r = app::clickAt(mouse, clickX(*emailField), emailField->centerY()); !r) {
         return std::unexpected("click on e-mail field failed: " + r.error());
     }
     if (auto r = app::typeText(windowId, credentials.email); !r) {
@@ -262,7 +264,7 @@ std::expected<void, std::string> enterCredentials(const std::string& windowId,
     // Password: the field is empty (no dots) before typing. Remember the dot-like shapes
     // already there (e.g. the eye icon) so that only the dots of the typed password are counted.
     const auto dotsBefore = app::findDots(shot->image, *passwordField);
-    if (auto r = app::clickInWindow(windowId, clickX(*passwordField), passwordField->centerY()); !r) {
+    if (auto r = app::clickAt(mouse, clickX(*passwordField), passwordField->centerY()); !r) {
         return std::unexpected("click on password field failed: " + r.error());
     }
     if (auto r = app::typeText(windowId, credentials.password); !r) {
@@ -406,13 +408,15 @@ int main(int argc, char* argv[])
     }
     app::log::info(kWaitPageLoad, "screenshot saved: " + output.string());
 
-    dismissCookieBanner(*windowId, output);
+    app::Mouse mouse(*windowId);
 
-    if (auto r = clickLoginButton(*windowId, output); !r) {
+    dismissCookieBanner(*windowId, mouse, output);
+
+    if (auto r = clickLoginButton(*windowId, mouse, output); !r) {
         return fail(kLogin, r.error());
     }
 
-    if (auto r = enterCredentials(*windowId, output, *credentials); !r) {
+    if (auto r = enterCredentials(*windowId, mouse, output, *credentials); !r) {
         return fail(kEnterCredentials, r.error());
     }
 
